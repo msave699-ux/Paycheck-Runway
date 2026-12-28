@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#064e3b" />
+  <title>Paycheck Runway — Safe-to-Spend Tracker (No Bank Login)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    html {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f6f5;
+      color: #0f172a;
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+    .font-editorial { font-family: 'Playfair Display', serif; }
+    .bg-folego { background-color: #064e3b; }
+    .text-folego { color: #064e3b; }
+    .border-gold { border-color: #d4af37; }
+    .tab-active {
+      background-color: #d1fae5;
+      color: #064e3b;
+      font-weight: 700;
+    }
+    input, select { font-size: 16px !important; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-folego text-white border-b-2 border-gold sticky top-0 z-30 shadow-sm">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-lg bg-[#d4af37] text-[#064e3b] font-extrabold flex items-center justify-center text-base">P</span>
+        <div>
+          <span class="font-editorial font-bold text-base tracking-wide">Paycheck Runway</span>
+          <span class="block text-[10px] text-emerald-200 uppercase tracking-wider">100% Local · No Bank Login</span>
+        </div>
+      </div>
+      <button type="button" onclick="openExpenseModal()" class="bg-[#d4af37] hover:bg-amber-400 text-[#064e3b] text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition">
+        + Log (3s)
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- TAB 1: RUNWAY (HOME) -->
+    <section id="tab-runway" class="space-y-4">
+      <!-- Status Banner -->
+      <div id="statusCard" class="rounded-2xl border p-4 sm:p-5 space-y-1.5 shadow-sm bg-emerald-50 border-emerald-200">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="statusBadge" class="text-[11px] font-extrabold uppercase tracking-wider text-folego">On Track</span>
+          <span id="cycleLabel" class="text-[11px] font-semibold text-slate-600">Biweekly Cycle</span>
+        </div>
+        <h1 id="statusHeadline" class="text-lg sm:text-xl font-extrabold text-slate-900"></h1>
+        <p id="statusSub" class="text-xs sm:text-sm text-emerald-900"></p>
+      </div>
+
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">💵 Safe-to-Spend Left</p>
+          <p id="kpiFreeLeft" class="text-2xl font-extrabold text-slate-900 mt-1">$0.00</p>
+          <p id="kpiFreeSub" class="text-[11px] text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">📅 Weekly Cap Left</p>
+          <p id="kpiWeekCap" class="text-2xl font-extrabold text-folego mt-1">$0.00</p>
+          <p id="kpiWeekSub" class="text-[11px] text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">⏱️ Days of Buffer</p>
+          <p id="kpiRunwayDays" class="text-2xl font-extrabold text-slate-900 mt-1">0 days</p>
+          <p id="kpiRunwaySub" class="text-[11px] text-slate-500 mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- Groceries & Dining Envelope -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-800">🛒 Groceries &amp; Dining Envelope</p>
+            <p class="text-[11px] text-slate-500">Separate from your main bills so food never eats rent money.</p>
+          </div>
+          <span id="groceryLeft" class="text-sm font-extrabold text-folego">$0.00</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="groceryBar" class="h-full bg-folego transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-500">
+          <span id="grocerySpentText">Spent: $0.00</span>
+          <span id="groceryBudgetText">Budget: $0.00</span>
+        </div>
+      </div>
+
+      <!-- Paycheck X-Ray -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Paycheck X-Ray</h2>
+          <button type="button" onclick="switchTab('bills')" class="text-xs font-bold text-folego hover:underline">Edit Bills →</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <span class="text-slate-500 block">Fixed Bills</span>
+            <strong id="xrayBills" class="text-slate-900 text-sm">$0.00</strong>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <span class="text-slate-500 block">Spent</span>
+            <strong id="xraySpent" class="text-slate-900 text-sm">$0.00</strong>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
+            <span class="text-emerald-800 block">Left</span>
+            <strong id="xrayLeft" class="text-folego text-sm">$0.00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulator Teaser -->
+      <button type="button" onclick="switchTab('sim')" class="w-full text-left rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-center justify-between hover:bg-amber-100/70 transition">
+        <span class="text-xs sm:text-sm font-bold text-amber-950">🤔 About to buy something extra? Test it in the simulator</span>
+        <span class="font-extrabold text-amber-900">→</span>
+      </button>
+
+      <!-- Recent Expenses -->
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Recent Expenses</h2>
+          <button type="button" onclick="openExpenseModal()" class="text-xs font-bold text-folego">+ Add new</button>
+        </div>
+        <div id="recentExpensesList" class="divide-y divide-slate-100 text-xs sm:text-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DAILY LOG -->
+    <section id="tab-daily" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-editorial text-xl font-bold text-slate-900">Daily Expenses</h2>
+          <button type="button" onclick="openExpenseModal()" class="bg-folego text-white text-xs font-bold px-4 py-2 rounded-xl">+ Log Expense</button>
+        </div>
+        <div id="allExpensesList" class="divide-y divide-slate-100 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WEEKLY BLOCKS -->
+    <section id="tab-weekly" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="font-editorial text-xl font-bold text-slate-900">Weekly Pace</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Your paycheck split into clean weekly blocks so you never burn the end of the cycle early.</p>
+        </div>
+        <div id="weeklyGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PAYCHECK & BILLS -->
+    <section id="tab-bills" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <h2 class="font-editorial text-xl font-bold text-slate-900">Paycheck Setup</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block space-y-1">
+            <span class="text-xs font-bold text-slate-700">Take-Home Pay ($)</span>
+            <input id="inputIncome" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-semibold" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-xs font-bold text-slate-700">Pay Cycle</span>
+            <select id="inputCycle" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-semibold bg-white">
+              <option value="14">Biweekly (14 days)</option>
+              <option value="7">Weekly (7 days)</option>
+              <option value="15">Semimonthly (15 days)</option>
+              <option value="30">Monthly (30 days)</option>
+            </select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-xs font-bold text-slate-700">Next Payday Date</span>
+            <input id="inputNextPayday" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-semibold" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-xs font-bold text-slate-700">Groceries &amp; Dining Envelope ($)</span>
+            <input id="inputGroceryBudget" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-semibold" />
+          </label>
+        </div>
+        <button type="button" onclick="saveSettings()" class="w-full py-3 rounded-xl bg-folego hover:bg-emerald-900 text-white font-bold text-sm transition">
+          Save Paycheck Settings
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <h2 class="font-editorial text-xl font-bold text-slate-900">Fixed Bills</h2>
+        <div class="flex gap-2">
+          <input id="billName" type="text" placeholder="e.g., Rent, Auto Insurance, Netflix" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input id="billAmount" type="number" step="0.01" placeholder="$" class="w-24 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <button type="button" onclick="addBill()" class="px-4 py-2 rounded-xl bg-folego text-white text-sm font-bold">Add</button>
+        </div>
+        <div id="billsList" class="divide-y divide-slate-100 text-sm"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h2 class="font-editorial text-lg font-bold text-slate-900">Data &amp; Backup (100% Local)</h2>
+        <p class="text-xs text-slate-500">All data stays in your browser (localStorage). Export a backup before clearing browser data or switching phones.</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportJSON()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50">Export JSON Backup</button>
+          <button type="button" onclick="exportCSV()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50">Export CSV</button>
+          <label class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">
+            Import JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="resetCycleExpenses()" class="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">Start New Paycheck Cycle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SIMULATOR -->
+    <section id="tab-sim" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="font-editorial text-xl font-bold text-slate-900">Purchase Simulator</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Test any extra purchase before you swipe your card.</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="simAmount" type="number" step="0.01" placeholder="Enter amount, e.g. 65.00" class="flex-1 rounded-xl border border-slate-300 px-3 py-3 font-semibold" />
+          <button type="button" onclick="runSimulator()" class="px-5 py-3 rounded-xl bg-folego text-white font-bold text-sm">Test</button>
+        </div>
+        <div id="simResult" class="hidden rounded-xl p-4 border text-sm space-y-1"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Expense Modal -->
+  <div id="expenseModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-editorial text-xl font-bold text-slate-900">Log Expense (3s)</h3>
+        <button type="button" onclick="closeExpenseModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">×</button>
+      </div>
+      <div class="space-y-3">
+        <input id="expDesc" type="text" placeholder="What was it? (e.g., Trader Joe's, Lunch)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        <input id="expAmount" type="number" step="0.01" placeholder="Amount ($)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-bold" />
+        <select id="expCat" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white">
+          <option value="Groceries">🛒 Groceries &amp; Dining</option>
+          <option value="Coffee">☕ Coffee / Quick Meal</option>
+          <option value="Gas">⛽ Gas / Transit</option>
+          <option value="Health">💊 Pharmacy / Health</option>
+          <option value="Shopping">🛍️ Shopping / Extra</option>
+          <option value="Other">📦 Other</option>
+        </select>
+        <input id="expDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+      </div>
+      <button type="button" onclick="saveExpense()" class="w-full py-3.5 rounded-xl bg-folego hover:bg-emerald-900 text-white font-extrabold text-sm">
+        Save Expense
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 pb-[env(safe-area-inset-bottom)]">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1 p-1.5 text-center text-[10px] font-semibold text-slate-600">
+      <button type="button" data-tab="runway" onclick="switchTab('runway')" class="nav-btn tab-active py-2 rounded-xl">📊<br>Runway</button>
+      <button type="button" data-tab="daily" onclick="switchTab('daily')" class="nav-btn py-2 rounded-xl">⚡<br>Daily</button>
+      <button type="button" data-tab="weekly" onclick="switchTab('weekly')" class="nav-btn py-2 rounded-xl">📅<br>Weekly</button>
+      <button type="button" data-tab="bills" onclick="switchTab('bills')" class="nav-btn py-2 rounded-xl">🏛️<br>Paycheck</button>
+      <button type="button" data-tab="sim" onclick="switchTab('sim')" class="nav-btn py-2 rounded-xl">🤔<br>Simulate</button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'paycheck_runway_us_v1';
+
+    function defaultNextPayday(daysAhead = 10) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      return d.toISOString().split('T')[0];
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    const DEFAULT_DATA = {
+      income: 2200,
+      cycleDays: 14,
+      nextPayday: defaultNextPayday(10),
+      groceryBudget: 280,
+      bills: [
+        { id: 1, name: 'Rent (share)', amount: 850 },
+        { id: 2, name: 'Car Payment & Insurance', amount: 340 },
+        { id: 3, name: 'Utilities & Phone', amount: 165 },
+        { id: 4, name: 'Subscriptions', amount: 45 }
+      ],
+      expenses: [
+        { id: 101, desc: "Trader Joe's Groceries", amount: 68.40, cat: 'Groceries', date: todayISO() },
+        { id: 102, desc: 'Work Lunch', amount: 14.50, cat: 'Coffee', date: todayISO() },
+        { id: 103, desc: 'Gas Station', amount: 42.00, cat: 'Gas', date: todayISO() }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        return { ...structuredClone(DEFAULT_DATA), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmt(n) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(n) || 0);
+    }
+
+    function catIcon(cat) {
+      return ({ Groceries: '🛒', Coffee: '☕', Gas: '⛽', Health: '💊', Shopping: '🛍️', Other: '📦' })[cat] || '📦';
+    }
+
+    function daysUntilPayday() {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const target = new Date(state.nextPayday + 'T00:00:00');
+      const diff = Math.ceil((target - now) / 86400000);
+      return Math.max(1, diff);
+    }
+
+    function calc() {
+      const totalBills = state.bills.reduce((s, b) => s + Number(b.amount || 0), 0);
+      const totalSpent = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const grocerySpent = state.expenses
+        .filter(e => e.cat === 'Groceries')
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      const freeStart = state.income - totalBills;
+      const freeLeft = freeStart - totalSpent;
+      const daysLeft = daysUntilPayday();
+      const daysElapsed = Math.max(1, state.cycleDays - daysLeft);
+      const avgDaily = totalSpent / daysElapsed;
+      const safeDaily = freeLeft / daysLeft;
+      const runwayDays = avgDaily > 0 ? Math.floor(Math.max(0, freeLeft) / avgDaily) : daysLeft;
+
+      const weeksCount = Math.max(1, Math.round(state.cycleDays / 7));
+      const weeklyBase = freeStart / weeksCount;
+      const currentWeekLeft = weeklyBase - (totalSpent / weeksCount);
+
+      return { totalBills, totalSpent, grocerySpent, freeStart, freeLeft, daysLeft, avgDaily, safeDaily, runwayDays, weeksCount, weeklyBase, currentWeekLeft };
+    }
+
+    function render() {
+      const m = calc();
+      const cycleName = ({ 7: 'Weekly Cycle', 14: 'Biweekly Cycle', 15: 'Semimonthly Cycle', 30: 'Monthly Cycle' })[state.cycleDays] || `${state.cycleDays}-day Cycle`;
+      document.getElementById('cycleLabel').textContent = cycleName;
+
+      const onTrack = m.freeLeft >= 0 && m.runwayDays >= m.daysLeft;
+      const statusCard = document.getElementById('statusCard');
+      statusCard.className = `rounded-2xl border p-4 sm:p-5 space-y-1.5 shadow-sm ${onTrack ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`;
+      document.getElementById('statusBadge').textContent = onTrack ? 'On Track' : 'Watch Your Pace';
+      document.getElementById('statusHeadline').textContent = `${m.daysLeft} days until payday · ${m.runwayDays} days of buffer at your current pace.`;
+      document.getElementById('statusSub').textContent = onTrack
+        ? `Strong pacing! You still have ${fmt(m.freeLeft)} safe-to-spend for the next ${m.daysLeft} days.`
+        : `Tight runway. Keep daily spending under ${fmt(Math.max(0, m.safeDaily))}/day to reach payday cleanly.`;
+
+      document.getElementById('kpiFreeLeft').textContent = fmt(m.freeLeft);
+      document.getElementById('kpiFreeSub').textContent = `Of ${fmt(m.freeStart)} free after fixed bills`;
+      document.getElementById('kpiWeekCap').textContent = fmt(Math.max(0, m.safeDaily * 7));
+      document.getElementById('kpiWeekSub').textContent = `Safe 7-day pace (base: ${fmt(m.weeklyBase)}/wk)`;
+      document.getElementById('kpiRunwayDays').textContent = `${m.runwayDays} days`;
+      document.getElementById('kpiRunwaySub').textContent = `Avg: ${fmt(m.avgDaily)}/day · Safe: ${fmt(Math.max(0, m.safeDaily))}/day`;
+
+      const gLeft = state.groceryBudget - m.grocerySpent;
+      const gPct = state.groceryBudget > 0 ? Math.min(100, (m.grocerySpent / state.groceryBudget) * 100) : 0;
+      document.getElementById('groceryLeft').textContent = fmt(gLeft);
+      document.getElementById('groceryBar').style.width = `${gPct}%`;
+      document.getElementById('grocerySpentText').textContent = `Spent: ${fmt(m.grocerySpent)}`;
+      document.getElementById('groceryBudgetText').textContent = `Budget: ${fmt(state.groceryBudget)}`;
+
+      document.getElementById('xrayBills').textContent = fmt(m.totalBills);
+      document.getElementById('xraySpent').textContent = fmt(m.totalSpent);
+      document.getElementById('xrayLeft').textContent = fmt(m.freeLeft);
+
+      const renderExpRow = (e) => `
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-slate-900">${catIcon(e.cat)} ${e.desc}</p>
+            <p class="text-[11px] text-slate-400">${e.cat} · ${e.date}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <strong class="text-slate-900">-${fmt(e.amount)}</strong>
+            <button type="button" onclick="deleteExpense(${e.id})" class="text-slate-300 hover:text-rose-600 text-xs font-bold">✕</button>
+          </div>
+        </div>
+      `;
+
+      const emptyExp = '<p class="p-4 text-xs text-slate-400 text-center">No expenses logged yet.</p>';
+      document.getElementById('recentExpensesList').innerHTML = state.expenses.slice(0, 5).map(renderExpRow).join('') || emptyExp;
+      document.getElementById('allExpensesList').innerHTML = state.expenses.map(renderExpRow).join('') || emptyExp;
+
+      document.getElementById('weeklyGrid').innerHTML = Array.from({ length: m.weeksCount }, (_, i) => `
+        <div class="rounded-xl border ${i === 0 ? 'border-emerald-600 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'} p-4">
+          <p class="text-xs font-bold ${i === 0 ? 'text-folego' : 'text-slate-600'}">Week ${i + 1}</p>
+          <p class="text-xl font-extrabold text-slate-900 mt-1">${fmt(m.weeklyBase)}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Target allowance</p>
+        </div>
+      `).join('');
+
+      document.getElementById('inputIncome').value = state.income;
+      document.getElementById('inputCycle').value = state.cycleDays;
+      document.getElementById('inputNextPayday').value = state.nextPayday;
+      document.getElementById('inputGroceryBudget').value = state.groceryBudget;
+
+      document.getElementById('billsList').innerHTML = state.bills.map(b => `
+        <div class="py-2.5 flex items-center justify-between">
+          <span class="font-medium text-slate-800">${b.name}</span>
+          <div class="flex items-center gap-3">
+            <strong>${fmt(b.amount)}</strong>
+            <button type="button" onclick="deleteBill(${b.id})" class="text-slate-300 hover:text-rose-600 text-xs font-bold">✕</button>
+          </div>
+        </div>
+      `).join('') || '<p class="py-3 text-xs text-slate-400">No fixed bills added.</p>';
+    }
+
+    function switchTab(name) {
+      ['runway', 'daily', 'weekly', 'bills', 'sim'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('tab-active', btn.dataset.tab === name);
+      });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function openExpenseModal() {
+      document.getElementById('expDate').value = todayISO();
+      document.getElementById('expenseModal').classList.remove('hidden');
+    }
+
+    function closeExpenseModal() {
+      document.getElementById('expenseModal').classList.add('hidden');
+    }
+
+    function saveExpense() {
+      const desc = document.getElementById('expDesc').value.trim();
+      const amount = parseFloat(document.getElementById('expAmount').value);
+      const cat = document.getElementById('expCat').value;
+      const date = document.getElementById('expDate').value || todayISO();
+      if (!desc || isNaN(amount) || amount <= 0) return;
+
+      state.expenses.unshift({ id: Date.now(), desc, amount, cat, date });
+      persist();
+      render();
+      document.getElementById('expDesc').value = '';
+      document.getElementById('expAmount').value = '';
+      closeExpenseModal();
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      persist();
+      render();
+    }
+
+    function saveSettings() {
+      state.income = parseFloat(document.getElementById('inputIncome').value) || 0;
+      state.cycleDays = parseInt(document.getElementById('inputCycle').value, 10) || 14;
+      state.nextPayday = document.getElementById('inputNextPayday').value || defaultNextPayday(state.cycleDays);
+      state.groceryBudget = parseFloat(document.getElementById('inputGroceryBudget').value) || 0;
+      persist();
+      render();
+      switchTab('runway');
+    }
+
+    function addBill() {
+      const name = document.getElementById('billName').value.trim();
+      const amount = parseFloat(document.getElementById('billAmount').value);
+      if (!name || isNaN(amount) || amount <= 0) return;
+      state.bills.push({ id: Date.now(), name, amount });
+      document.getElementById('billName').value = '';
+      document.getElementById('billAmount').value = '';
+      persist();
+      render();
+    }
+
+    function deleteBill(id) {
+      state.bills = state.bills.filter(b => b.id !== id);
+      persist();
+      render();
+    }
+
+    function runSimulator() {
+      const amt = parseFloat(document.getElementById('simAmount').value);
+      const box = document.getElementById('simResult');
+      if (isNaN(amt) || amt <= 0) return;
+      const m = calc();
+      const after = m.freeLeft - amt;
+      const newSafeDaily = after / m.daysLeft;
+      const ok = after >= 0;
+
+      box.classList.remove('hidden');
+      box.className = `rounded-xl p-4 border text-sm space-y-1 ${ok ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-rose-50 border-rose-200 text-rose-950'}`;
+      box.innerHTML = ok
+        ? `<p class="font-bold">✅ You can fit ${fmt(amt)}</p><p>You'll have <strong>${fmt(after)}</strong> left (${fmt(newSafeDaily)}/day until payday).</p>`
+        : `<p class="font-bold">⚠️ This pushes you over budget</p><p>You would be short by <strong>${fmt(Math.abs(after))}</strong> before your next paycheck.</p>`;
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `paycheck-runway-backup-${todayISO()}.json`;
+      a.click();
+    }
+
+    function exportCSV() {
+      const rows = [['Date', 'Description', 'Category', 'Amount']];
+      state.expenses.forEach(e => rows.push([e.date, `"${e.desc}"`, e.cat, e.amount.toFixed(2)]));
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `paycheck-runway-expenses-${todayISO()}.csv`;
+      a.click();
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = { ...structuredClone(DEFAULT_DATA), ...JSON.parse(reader.result) };
+          persist();
+          render();
+          alert('Backup restored!');
+        } catch {
+          alert('Invalid backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetCycleExpenses() {
+      if (!confirm('Clear current expenses and start a fresh paycheck cycle? Your fixed bills stay saved.')) return;
+      state.expenses = [];
+      state.nextPayday = defaultNextPayday(state.cycleDays);
+      persist();
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
